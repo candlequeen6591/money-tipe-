@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>マネータイプ動物園診断</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #fff;
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .question-box {
+            margin-bottom: 30px;
+        }
+        .question-text {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            min-height: 60px; /* ガタつき防止 */
+        }
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .result-box {
+            display: none; /* 最初は非表示 */
+        }
+        .animal-name {
+            font-size: 32px;
+            font-weight: bold;
+            color: #e67e22;
+            margin: 10px 0;
+        }
+        .animal-desc {
+            text-align: left;
+            margin-top: 20px;
+            line-height: 1.6;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .restart-btn {
+            background-color: #27ae60;
+            margin-top: 20px;
+        }
+        .restart-btn:hover {
+            background-color: #219150;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-area">
+        <h1>マネータイプ動物園診断 🦁🐿️</h1>
+        <div class="question-box">
+            <p id="question-text" class="question-text">ここに質問が表示されます</p>
+            <div id="options" class="options">
+                </div>
+        </div>
+        <p id="progress" style="color:#777; font-size:14px;">1 / 5</p>
+    </div>
+
+    <div id="result-area" class="result-box">
+        <h1>診断結果</h1>
+        <p>あなたのマネータイプは…</p>
+        <div id="result-animal" class="animal-name">動物名</div>
+        <div id="result-desc" class="animal-desc">説明</div>
+        <button class="restart-btn" onclick="location.reload()">もう一度診断する</button>
+    </div>
+</div>
+
+<script>
+    // 診断データ（質問と回答ごとの加点タイプ）
+    // types: peacock(クジャク/浪費), squirrel(リス/貯蓄), lion(ライオン/投資), owl(フクロウ/管理)
+    const questions = [
+        {
+            text: "Q1. 臨時収入で10万円もらったらどうする？",
+            options: [
+                { text: "欲しかった高価なものを買う", type: "peacock" },
+                { text: "とりあえず全額貯金する", type: "squirrel" },
+                { text: "投資信託や株の購入資金にする", type: "lion" },
+                { text: "生活費の補填やローンの返済に充てる", type: "owl" }
+            ]
+        },
+        {
+            text: "Q2. 「期間限定セール」の文字を見ると？",
+            options: [
+                { text: "運命を感じて買ってしまう", type: "peacock" },
+                { text: "本当に必要かじっくり考える", type: "squirrel" },
+                { text: "リセールバリュー(売値)を考える", type: "lion" },
+                { text: "予算外なら見向きもしない", type: "owl" }
+            ]
+        },
+        {
+            text: "Q3. 毎月の収支管理（家計簿など）は？",
+            options: [
+                { text: "全くしていない、残高があれば使う", type: "peacock" },
+                { text: "なるべく使わないように我慢している", type: "squirrel" },
+                { text: "資産の増減グラフを見るのが好き", type: "lion" },
+                { text: "アプリ等できっちり管理している", type: "owl" }
+            ]
+        },
+        {
+            text: "Q4. お金に対するイメージに近いのは？",
+            options: [
+                { text: "人生を楽しむためのチケット", type: "peacock" },
+                { text: "安心材料・身を守る盾", type: "squirrel" },
+                { text: "自分を成長させてくれる道具", type: "lion" },
+                { text: "社会を回すためのエネルギー", type: "owl" }
+            ]
+        },
+        {
+            text: "Q5. 老後の資金についてどう考えてる？",
+            options: [
+                { text: "なんとかなると思っている", type: "peacock" },
+                { text: "不安なのでコツコツ貯めている", type: "squirrel" },
+                { text: "長期投資で増やそうとしている", type: "lion" },
+                { text: "計画を立てて準備している", type: "owl" }
+            ]
+        }
+    ];
+
+    // 結果データ
+    const results = {
+        peacock: {
+            name: "華やかな「クジャク」タイプ 🦚",
+            desc: "【浪費・享楽型】<br>お金は「使うためにある」がモットー。流行に敏感で、人生を楽しむ達人です。<br><strong>アドバイス：</strong>貯蓄が苦手になりがち。「先取り貯金」で強制的に貯める仕組みを作りましょう。"
+        },
+        squirrel: {
+            name: "コツコツ貯める「リス」タイプ 🐿️",
+            desc: "【貯蓄・防衛型】<br>堅実で真面目。無駄遣いを嫌い、通帳の残高が増えることに喜びを感じます。<br><strong>アドバイス：</strong>貯めるのは得意ですが、経験への投資も大切に。「使う勇気」も持ちましょう。"
+        },
+        lion: {
+            name: "獲物を狙う「ライオン」タイプ 🦁",
+            desc: "【投資・積極型】<br>リスクを恐れず、リターンを求めて行動する野心家です。お金を「増やすもの」と捉えています。<br><strong>アドバイス：</strong>大きな利益も出せますが失敗もつきもの。分散投資を心がけて。"
+        },
+        owl: {
+            name: "賢く見渡す「フクロウ」タイプ 🦉",
+            desc: "【管理・バランス型】<br>冷静沈着。必要なものにはお金を出し、無駄は省くメリハリのある使い方ができます。<br><strong>アドバイス：</strong>完璧主義になりすぎず、たまには無駄な出費も楽しむ心の余裕を持ちましょう。"
+        }
+    };
+
+    let currentQuestionIndex = 0;
+    let scores = { peacock: 0, squirrel: 0, lion: 0, owl: 0 };
+
+    // 初期化
+    function init() {
+        showQuestion();
+    }
+
+    // 質問を表示
+    function showQuestion() {
+        const q = questions[currentQuestionIndex];
+        document.getElementById("question-text").innerText = q.text;
+        document.getElementById("progress").innerText = `${currentQuestionIndex + 1} / ${questions.length}`;
+        
+        const optionsDiv = document.getElementById("options");
+        optionsDiv.innerHTML = ""; // クリア
+
+        q.options.forEach(opt => {
+            const btn = document.createElement("button");
+            btn.innerText = opt.text;
+            btn.onclick = () => handleAnswer(opt.type);
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    // 回答処理
+    function handleAnswer(type) {
+        scores[type]++; // 加点
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < questions.length) {
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    // 結果表示
+    function showResult() {
+        document.getElementById("quiz-area").style.display = "none";
+        document.getElementById("result-area").style.display = "block";
+
+        // 最高得点のタイプを探す
+        let maxScore = 0;
+        let resultType = "owl"; // デフォルト
+
+        for (const [key, value] of Object.entries(scores)) {
+            if (value > maxScore) {
+                maxScore = value;
+                resultType = key;
+            }
+        }
+
+        const data = results[resultType];
+        document.getElementById("result-animal").innerText = data.name;
+        document.getElementById("result-desc").innerHTML = data.desc;
+    }
+
+    // 開始
+    init();
+</script>
+
+</body>
+</html>
